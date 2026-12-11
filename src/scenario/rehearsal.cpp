@@ -137,6 +137,9 @@ private:
 } // namespace
 
 Result rehearse(const Scenario& scenario) {
+    if (scenario.committed()) {
+        throw ConfigError("scenario carries a shared mass commitment; use the receipt range analysis");
+    }
     return Rehearsal(scenario).run();
 }
 

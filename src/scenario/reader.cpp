@@ -163,6 +163,8 @@ private:
             fail(line_, "only phase blocks may follow the first phase");
         } else if (key == "run") {
             read_controls(row);
+        } else if (key == "commitment") {
+            read_commitment(row);
         } else if (key == "node") {
             read_node(row);
         } else if (key == "reach") {
@@ -185,6 +187,15 @@ private:
         scenario_.sample_period = val(row, 1);
         scenario_.cfl = val(row, 2);
         scenario_.max_steps = count(row[3], 2000000, line_);
+    }
+
+    void read_commitment(const Words& row) {
+        require_size(row, 3, line_);
+        if (scenario_.committed()) {
+            fail(line_, "shared mass commitment already defined");
+        }
+        scenario_.commitment_low = val(row, 1);
+        scenario_.commitment_high = val(row, 2);
     }
 
     void read_node(const Words& row) {
@@ -284,8 +295,17 @@ private:
             }
             supplies_[inlet] = true;
             phase.source[inlet] = val(row, 2);
+        } else if (key == "bound") {
+            require_size(row, 4, line_);
+            const auto inlet = resolve(nodes_, row[1], line_);
+            if (scenario_.nodes[inlet].role != Role::inlet || supplies_[inlet]) {
+                fail(line_, "bound must name a unique inlet");
+            }
+            supplies_[inlet] = true;
+            scenario_.measurements.push_back(
+                {scenario_.phases.size() - 1, inlet, val(row, 2), val(row, 3)});
         } else {
-            fail(line_, "expected flow, supply or end inside phase");
+            fail(line_, "expected flow, supply, bound or end inside phase");
         }
     }
 };

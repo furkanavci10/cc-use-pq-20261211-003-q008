@@ -1,0 +1,20 @@
+drainage 1
+# Two diversion phases whose inlet concentration is only bounded per phase,
+# while the total injected mass is committed to a narrow shared range.
+run 1 0.4 500000
+node feed inlet
+node north outlet
+node west outlet
+reach high feed north 40 0.2 1 0
+reach low feed west 40 0.2 1 0
+commitment 13 15
+phase 4
+flow high 1.5
+flow low 0.5
+bound feed 0.8 1.2
+end
+phase 8
+flow high 0.5
+flow low 1.5
+bound feed 0.9 1.1
+end

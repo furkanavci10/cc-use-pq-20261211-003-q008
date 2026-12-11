@@ -1,4 +1,5 @@
 #include "drain/commission.hpp"
+#include "drain/receipts.hpp"
 
 #include <cstdlib>
 #include <fstream>
@@ -33,8 +34,12 @@ int work(const char* path, Mode mode) {
         std::cout << "valid," << scenario.nodes.size() << ',' << scenario.reaches.size() << ','
             << scenario.cells << ',' << scenario.phases.size() << '\n';
     } else {
-        const auto result = drain::rehearse(scenario);
-        drain::write_report(std::cout, scenario, result);
+        if (scenario.committed()) {
+            drain::write_receipts(std::cout, scenario, drain::receipt_ranges(scenario));
+        } else {
+            const auto result = drain::rehearse(scenario);
+            drain::write_report(std::cout, scenario, result);
+        }
     }
     std::cout.flush();
     return std::cout ? 0 : 1;

@@ -53,16 +53,31 @@ struct Site {
     double threshold;
 };
 
+// One bounded inlet measurement: the supply concentration of `inlet` during
+// `phase` is only known to lie inside [low, high].
+struct Measurement {
+    Index phase;
+    Index inlet;
+    double low;
+    double high;
+};
+
 struct Scenario {
     std::vector<Node> nodes;
     std::vector<Reach> reaches;
     std::vector<Phase> phases;
     std::vector<Initial> initial;
     std::vector<Site> sites;
+    std::vector<Measurement> measurements;
     Index cells{};
     double sample_period{};
     double cfl{};
     Index max_steps{};
+    // Shared commitment on the total injected mass over the whole rehearsal.
+    // Negative means no commitment was declared.
+    double commitment_low{-1};
+    double commitment_high{-1};
+    bool committed() const { return commitment_low >= 0; }
 };
 
 constexpr Index cell_limit = 240000;

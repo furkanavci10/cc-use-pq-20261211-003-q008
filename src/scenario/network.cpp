@@ -3,6 +3,7 @@
 #include <algorithm>
 #include <cmath>
 #include <set>
+#include <utility>
 
 namespace drain {
 namespace {
@@ -135,6 +136,54 @@ void validate_series(const Scenario& s) {
     }
 }
 
+void validate_commitment(const Scenario& s) {
+    if (!s.committed()) {
+        need(s.measurements.empty(), "bounded inlet measurements require a shared mass commitment");
+        return;
+    }
+    need(valid(s.commitment_low, 0, 1e18) && valid(s.commitment_high, s.commitment_low, 1e18),
+         "committed total mass must be a finite nonnegative range");
+    need(!s.measurements.empty(), "shared mass commitment requires bounded inlet measurements");
+    std::set<std::pair<Index, Index>> seen;
+    for (const auto& m : s.measurements) {
+        need(m.phase < s.phases.size() && m.inlet < s.nodes.size(),
+             "bounded measurement outside the scenario");
+        need(s.nodes[m.inlet].role == Role::inlet, "bounded measurement must name an inlet");
+        need(valid(m.low, 0, 1e5) && valid(m.high, m.low, 1e5), "invalid measurement bounds");
+        need(s.phases[m.phase].source[m.inlet] == 0,
+             "bounded measurement replaces the deterministic supply");
+        need(seen.emplace(m.phase, m.inlet).second, "duplicate bounded measurement");
+    }
+    // The measurements must leave at least one feasible total injection:
+    // deterministic supplies plus every segment window, against the commitment.
+    double deterministic = 0;
+    double previous = 0;
+    for (Index p = 0; p < s.phases.size(); ++p) {
+        const double duration = s.phases[p].end - previous;
+        previous = s.phases[p].end;
+        for (Index i = 0; i < s.nodes.size(); ++i) {
+            if (s.nodes[i].role == Role::inlet) {
+                deterministic += s.phases[p].source[i] * water_at(s.phases[p], s.nodes[i].outgoing)
+                    * duration;
+            }
+        }
+    }
+    double window_low = 0;
+    double window_high = 0;
+    for (const auto& m : s.measurements) {
+        const double start = m.phase == 0 ? 0 : s.phases[m.phase - 1].end;
+        const double water = water_at(s.phases[m.phase], s.nodes[m.inlet].outgoing)
+            * (s.phases[m.phase].end - start);
+        window_low += m.low * water;
+        window_high += m.high * water;
+    }
+    const double lo = s.commitment_low - deterministic;
+    const double hi = s.commitment_high - deterministic;
+    const double scale = std::max({1.0, std::abs(lo), std::abs(hi), window_low, window_high});
+    need(window_low <= hi + 1e-9 * scale && window_high >= lo - 1e-9 * scale,
+         "bounded inlet measurements contradict the shared mass commitment");
+}
+
 double local_value(const Reach& e, const Initial& entry, Index i, bool periodic) {
     if (entry.shape == Shape::uniform) {
         return entry.first;
@@ -167,6 +216,7 @@ void seal_network(Scenario& scenario) {
     connect(scenario);
     validate_phases(scenario);
     validate_series(scenario);
+    validate_commitment(scenario);
 }
 
 std::vector<double> initial_field(const Scenario& scenario) {

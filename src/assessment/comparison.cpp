@@ -62,6 +62,9 @@ void arrival(std::ostream& out, double time) {
 } // namespace
 
 void require_comparable(const Scenario& a, const Scenario& b) {
+    if (a.committed() || b.committed()) {
+        throw ConfigError("comparison requires deterministic scenarios without a shared mass commitment");
+    }
     if (!identity(a, b)) {
         throw ConfigError("comparison requires the same ordered physical nodes, reaches and monitoring sites");
     }
