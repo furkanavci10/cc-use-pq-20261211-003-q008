@@ -1,0 +1,31 @@
+drainage 1
+# A diverted flow after the first inspection stage.
+run 0.25 0.36 500000
+node tank inlet
+node fork junction
+node north outlet
+node west outlet
+reach trunk tank fork 160 12 1 0.035
+reach high fork north 160 9 0.65 0.021
+reach low fork west 140 7 0.75 0.024
+site upstream trunk 5 0.1
+site upper high 5 0.1
+site lower low 4 0.1
+phase 5
+flow trunk 2
+flow high 1.3
+flow low 0.7
+supply tank 1.25
+end
+phase 12
+flow trunk 2
+flow high 0.7
+flow low 1.3
+supply tank 0
+end
+phase 45
+flow trunk 2
+flow high 1
+flow low 1
+supply tank 0
+end

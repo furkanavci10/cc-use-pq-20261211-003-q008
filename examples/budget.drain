@@ -1,0 +1,23 @@
+drainage 1
+run 2 0.4 1000
+node feed inlet
+node fork junction
+node a outlet
+node b outlet
+reach head feed fork 60000 10000 1 0.005
+reach left fork a 50000 10000 1 0.005
+reach right fork b 50000 10000 1 0.005
+site longer head 1 0.1
+initial left patch 1 1 2
+phase 0.7
+flow head 4
+flow left 3
+flow right 1
+supply feed 0.5
+end
+phase 1
+flow head 4
+flow left 0
+flow right 4
+supply feed 0
+end
